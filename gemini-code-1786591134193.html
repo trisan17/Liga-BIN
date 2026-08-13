@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi Liga & Turnamen (Fase Grup + Knockout Agregat)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --gold: #eab308;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+    .container { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    h1, h2, h3 { color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .admin-badge { background: rgba(56, 189, 248, 0.1); border: 1px solid var(--accent); color: var(--accent); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 12px; }
+    .stat-card { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+    .stat-value { font-size: 22px; font-weight: bold; color: var(--accent); }
+    .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-top: 2px; }
+
+    .nav-tabs { display: flex; gap: 10px; border-bottom: 2px solid var(--border); margin-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn { padding: 10px 18px; background: transparent; border: none; color: var(--text-muted); font-weight: bold; font-size: 15px; cursor: pointer; border-bottom: 3px solid transparent; border-radius: 0; margin-bottom: -2px; }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .sub-tabs { display: flex; gap: 8px; margin: 15px 0 10px 0; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid var(--border); width: fit-content; }
+    .sub-tab-btn { padding: 6px 14px; background: transparent; border: none; color: var(--text-muted); font-weight: bold; font-size: 12px; border-radius: 6px; cursor: pointer; }
+    .sub-tab-btn.active { background: var(--accent); color: #000; }
+
+    .search-box { width: 100%; display: flex; gap: 10px; margin-top: 5px; }
+    .search-box input { flex: 1; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 15px; }
+    .search-box input:focus { border-color: var(--accent); outline: none; }
+
+    .form-group { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    input, button { padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 14px; }
+    input[type="text"], input[type="password"], input[type="url"] { flex: 1; min-width: 180px; }
+    button { background: var(--accent); color: #000; font-weight: bold; cursor: pointer; border: none; transition: opacity 0.2s; }
+    button:hover { opacity: 0.9; }
+    button.btn-sm { padding: 6px 12px; font-size: 12px; }
+    button.btn-success { background: var(--success); color: #fff; }
+    button.btn-warning { background: var(--warning); color: #000; }
+    button.btn-danger { background: var(--danger); color: #fff; }
+    button.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+    
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+    .modal-overlay.active { display: flex; }
+    .modal-content { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+
+    .player-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .player-card { background: #0f172a; border: 1px solid var(--border); padding: 12px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .player-info { display: flex; align-items: center; gap: 10px; }
+    .player-avatar { width: 36px; height: 36px; object-fit: cover; border-radius: 50%; border: 1px solid var(--accent); }
+    .player-teams { display: flex; gap: 15px; flex-wrap: wrap; }
+    .team-item { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .team-item img { width: 20px; height: 20px; object-fit: cover; border-radius: 50%; }
+    
+    .table-responsive { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px; text-align: center; border-bottom: 1px solid var(--border); }
+    th { background: #0f172a; color: var(--accent); }
+    td.team-cell { text-align: left; display: flex; align-items: center; gap: 10px; }
+    td.team-cell img.team-logo { width: 22px; height: 22px; object-fit: cover; border-radius: 50%; }
+    
+    .owner-info { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-muted); }
+    .owner-avatar { width: 14px; height: 14px; object-fit: cover; border-radius: 50%; }
+    
+    .recent-results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 12px; }
+    
+    .match-card { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .match-header { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+    .match-body { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .match-team { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 110px; }
+    .match-team.home { justify-content: flex-end; text-align: right; }
+    .match-team.away { justify-content: flex-start; text-align: left; }
+    .match-team img.team-logo { width: 24px; height: 24px; object-fit: cover; border-radius: 50%; }
+    
+    .leg-badge { background: rgba(56, 189, 248, 0.2); color: var(--accent); padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .match-score-display { font-weight: bold; font-size: 18px; color: var(--accent); min-width: 50px; text-align: center; background: #1e293b; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); }
+    .match-score-inputs { display: flex; align-items: center; gap: 6px; }
+    .match-score-inputs input { width: 45px; text-align: center; padding: 6px; font-weight: bold; font-size: 16px; }
+    
+    .badge-status { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .badge-status.pending { background: #334155; color: var(--text-muted); }
+    .badge-status.done { background: rgba(34, 197, 94, 0.2); color: var(--success); border: 1px solid var(--success); }
+    
+    .aggregate-box { background: rgba(56, 189, 248, 0.1); border: 1px dashed var(--accent); border-radius: 8px; padding: 8px 12px; margin-top: 8px; font-size: 13px; text-align: center; color: var(--accent); font-weight: bold; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 20px; }
+
+    @media (max-width: 600px) { 
+      .grid { grid-template-columns: 1fr; }
+      .match-body { justify-content: center; text-align: center; }
+      .match-team.home { justify-content: center; }
+      .match-team.away { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" id="appContainer">
+  <header>
+    <div>
+      <h1>🏆 Klasemen & Turnamen Liga</h1>
+      <p style="font-size: 13px; color: var(--text-muted);">Format Fase Grup + Babak Gugur Agregat (2 Leg).</p>
+    </div>
+    <div>
+      <span id="adminStatus" class="admin-badge" style="display: none;">Mode Admin Active</span>
+      <button id="loginBtn" onclick="openLoginModal()">Login Admin</button>
+      <button id="logoutBtn" onclick="logoutAdmin()" class="btn-outline" style="display: none;">Logout</button>
+    </div>
+  </header>
+
+  <!-- WIDGET RINGKASAN TURNAMEN -->
+  <div class="card">
+    <h2>📌 Ringkasan Turnamen</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="statManagers">0</div>
+        <div class="stat-label">Manajer</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statTeams">0</div>
+        <div class="stat-label">Total Tim</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statMatches">0</div>
+        <div class="stat-label">Total Laga</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color: var(--success);" id="statCompleted">0</div>
+        <div class="stat-label">Laga Selesai</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color: var(--warning);" id="statPending">0</div>
+        <div class="stat-label">Sisa Laga</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statGoals">0</div>
+        <div class="stat-label">Total Gol</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BAR PENCARIAN -->
+  <div class="card" style="padding: 12px 16px;">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="🔍 Cari nama tim atau nama manajer..." oninput="handleSearch()" />
+    </div>
+  </div>
+
+  <!-- TAB UTAMA -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" id="tabKlasemenBtn" onclick="switchMainTab('klasemen')">📊 Klasemen & Hasil</button>
+    <button class="tab-btn" id="tabKnockoutBtn" onclick="switchMainTab('knockout')">⚔️ Babak Gugur (Knockout)</button>
+    <button class="tab-btn" id="tabInputScoreBtn" onclick="switchMainTab('inputScore')" style="display: none;">⚙️ Input Score & Management</button>
+  </div>
+
+  <!-- TAB CONTENT 1: KLASEMEN & HASIL FASE GRUP -->
+  <div id="klasemenTabContent" class="tab-content active">
+    <div class="card" style="margin-bottom: 20px;">
+      <h2>✅ Hasil Pertandingan Terlaksana</h2>
+      <div id="recentResultsContainer" class="recent-results-grid"></div>
+    </div>
+
+    <div id="groupsContainer" class="grid"></div>
+  </div>
+
+  <!-- TAB CONTENT 2: BABAK GUGUR (KNOCKOUT STAGE) -->
+  <div id="knockoutTabContent" class="tab-content">
+    <div class="card" style="margin-bottom: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <h2>⚔️ Braket Babak Gugur Agregat</h2>
+        <button id="generateKnockoutBtn" onclick="generateKnockoutStage()" class="btn-sm" style="display: none;">Generate Knockout Stage</button>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Pemenang ditentukan melalui Skor Agregat 2 Leg (Kandang & Tandang).</p>
+    </div>
+
+    <div id="knockoutBracketContainer" class="grid"></div>
+  </div>
+
+  <!-- TAB CONTENT 3: INPUT SCORE & MANAGEMENT (ADMIN) -->
+  <div id="inputScoreTabContent" class="tab-content">
+    <div class="card" style="margin-bottom: 20px;">
+      <h2>1. Registrasi Manajer & Tim Baru</h2>
+      <form id="playerForm" class="form-group" style="margin-top: 12px;">
+        <input type="text" id="playerName" placeholder="Nama Manajer" required />
+        <input type="url" id="playerPhoto" placeholder="URL Foto Manajer (opsional)" />
+        <input type="text" id="team1Name" placeholder="Nama Tim A" required />
+        <input type="url" id="team1Logo" placeholder="URL Logo Tim A (opsional)" />
+        <input type="text" id="team2Name" placeholder="Nama Tim B" required />
+        <input type="url" id="team2Logo" placeholder="URL Logo Tim B (opsional)" />
+        <button type="submit">Tambah Manajer</button>
+      </form>
+      <div id="playersDisplay" class="player-list"></div>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <h2>2. Pengaturan Turnamen</h2>
+      <div class="form-group" style="margin-top: 12px;">
+        <button onclick="generateTwoGroupsRandom()">🔀 Acak & Bagi 2 Grup Otomatis (2 Leg)</button>
+        <button class="btn-danger" onclick="resetAllData()">Reset Semua Data</button>
+      </div>
+    </div>
+
+    <!-- TAMPILAN KELOLA SKOR PERTANDINGAN ADMIN -->
+    <div id="adminMatchesContainer" class="grid"></div>
+  </div>
+</div>
+
+<!-- MODAL POPUP LOGIN ADMIN -->
+<div id="loginModal" class="modal-overlay">
+  <div class="modal-content">
+    <h2 style="margin-bottom: 6px;">Login Admin</h2>
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">Masuk untuk mengelola data liga dan input skor pertandingan.</p>
+    <form id="loginForm">
+      <div style="margin-bottom: 12px;">
+        <input type="text" id="usernameInput" placeholder="Username" style="width: 100%;" required />
+      </div>
+      <div style="margin-bottom: 16px;">
+        <input type="password" id="passwordInput" placeholder="Password" style="width: 100%;" required />
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button type="button" class="btn-outline" onclick="closeLoginModal()">Batal</button>
+        <button type="submit">Masuk</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL EDIT DATA MANAJER & TIM -->
+<div id="editModal" class="modal-overlay">
+  <div class="modal-content">
+    <h2 style="margin-bottom: 6px;">Edit Data Manajer & Tim</h2>
+    <form id="editForm">
+      <input type="hidden" id="editPlayerId" />
+      <div style="margin-bottom: 10px;">
+        <label style="font-size: 12px; color: var(--accent);">Nama Manajer</label>
+        <input type="text" id="editPlayerName" style="width: 100%; margin-top: 4px;" required />
+      </div>
+      <div style="margin-bottom: 14px;">
+        <label style="font-size: 12px; color: var(--accent);">URL Foto Manajer</label>
+        <input type="url" id="editPlayerPhoto" style="width: 100%; margin-top: 4px;" />
+      </div>
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 12px 0;" />
+      <div style="margin-bottom: 10px;">
+        <label style="font-size: 12px; color: var(--accent);">Nama Tim A</label>
+        <input type="text" id="editTeam1Name" style="width: 100%; margin-top: 4px;" required />
+      </div>
+      <div style="margin-bottom: 14px;">
+        <label style="font-size: 12px; color: var(--accent);">URL Logo Tim A</label>
+        <input type="url" id="editTeam1Logo" style="width: 100%; margin-top: 4px;" />
+      </div>
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 12px 0;" />
+      <div style="margin-bottom: 10px;">
+        <label style="font-size: 12px; color: var(--accent);">Nama Tim B</label>
+        <input type="text" id="editTeam2Name" style="width: 100%; margin-top: 4px;" required />
+      </div>
+      <div style="margin-bottom: 16px;">
+        <label style="font-size: 12px; color: var(--accent);">URL Logo Tim B</label>
+        <input type="url" id="editTeam2Logo" style="width: 100%; margin-top: 4px;" />
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end;">
+        <button type="button" class="btn-outline" onclick="closeEditModal()">Batal</button>
+        <button type="submit" class="btn-success">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const ADMIN_CREDENTIALS = { username: "trisan17", password: "123" };
+  const POINT_SYSTEM = { WIN: 3, DRAW: 1, LOSS: 0 };
+  const DEFAULT_LOGO = "https://via.placeholder.com/40/38bdf8/ffffff?text=FC";
+  const DEFAULT_AVATAR = "https://via.placeholder.com/40/94a3b8/ffffff?text=👤";
+
+  let isAdmin = false;
+  let players = [];
+  let teams = [];
+  let groups = [];
+  let knockoutMatches = [];
+  let searchQuery = "";
+  
+  let activeLegTabs = { 1: 1, 2: 1 };
+
+  function loadFromLocalStorage() {
+    const savedData = localStorage.getItem('league_app_data');
+    if (savedData) {
+      const parsed = JSON.parse(savedData);
+      players = parsed.players || [];
+      teams = parsed.teams || [];
+      groups = parsed.groups || [];
+      knockoutMatches = parsed.knockoutMatches || [];
+    }
+  }
+
+  function saveToLocalStorage() {
+    localStorage.setItem('league_app_data', JSON.stringify({ players, teams, groups, knockoutMatches }));
+    updateDashboardStats();
+  }
+
+  function updateDashboardStats() {
+    let totalMatches = 0;
+    let completedMatches = 0;
+    let totalGoals = 0;
+
+    groups.forEach(g => {
+      g.matches.forEach(m => {
+        totalMatches++;
+        if (m.isCompleted) {
+          completedMatches++;
+          totalGoals += (m.homeScore || 0) + (m.awayScore || 0);
+        }
+      });
+    });
+
+    knockoutMatches.forEach(m => {
+      totalMatches++;
+      if (m.isCompleted) {
+        completedMatches++;
+        totalGoals += (m.homeScore || 0) + (m.awayScore || 0);
+      }
+    });
+
+    document.getElementById('statManagers').textContent = players.length;
+    document.getElementById('statTeams').textContent = teams.length;
+    document.getElementById('statMatches').textContent = totalMatches;
+    document.getElementById('statCompleted').textContent = completedMatches;
+    document.getElementById('statPending').textContent = totalMatches - completedMatches;
+    document.getElementById('statGoals').textContent = totalGoals;
+  }
+
+  function handleSearch() {
+    searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+    renderGroups();
+    renderAdminMatches();
+    renderRecentResults();
+    renderKnockoutBracket();
+  }
+
+  function switchMainTab(tabName) {
+    document.getElementById('tabKlasemenBtn').classList.toggle('active', tabName === 'klasemen');
+    document.getElementById('tabKnockoutBtn').classList.toggle('active', tabName === 'knockout');
+    document.getElementById('tabInputScoreBtn').classList.toggle('active', tabName === 'inputScore');
+
+    document.getElementById('klasemenTabContent').classList.toggle('active', tabName === 'klasemen');
+    document.getElementById('knockoutTabContent').classList.toggle('active', tabName === 'knockout');
+    document.getElementById('inputScoreTabContent').classList.toggle('active', tabName === 'inputScore');
+  }
+
+  function switchLegTab(groupId, legNum) {
+    activeLegTabs[groupId] = legNum;
+    renderGroups();
+    renderAdminMatches();
+  }
+
+  function openLoginModal() { document.getElementById('loginModal').classList.add('active'); }
+  function closeLoginModal() { document.getElementById('loginModal').classList.remove('active'); document.getElementById('loginForm').reset(); }
+
+  document.getElementById('loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (document.getElementById('usernameInput').value.trim() === ADMIN_CREDENTIALS.username &&
+        document.getElementById('passwordInput').value.trim() === ADMIN_CREDENTIALS.password) {
+      isAdmin = true;
+      updateAdminUI();
+      closeLoginModal();
+      switchMainTab('inputScore');
+    } else {
+      alert("Username atau Password salah!");
+    }
+  });
+
+  function logoutAdmin() {
+    isAdmin = false;
+    updateAdminUI();
+    switchMainTab('klasemen');
+  }
+
+  function updateAdminUI() {
+    const loginBtn = document.getElementById('loginBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const adminStatus = document.getElementById('adminStatus');
+    const tabInputScoreBtn = document.getElementById('tabInputScoreBtn');
+    const generateKnockoutBtn = document.getElementById('generateKnockoutBtn');
+
+    if (isAdmin) {
+      loginBtn.style.display = 'none';
+      logoutBtn.style.display = 'inline-block';
+      adminStatus.style.display = 'inline-block';
+      tabInputScoreBtn.style.display = 'inline-block';
+      generateKnockoutBtn.style.display = 'inline-block';
+    } else {
+      loginBtn.style.display = 'inline-block';
+      logoutBtn.style.display = 'none';
+      adminStatus.style.display = 'none';
+      tabInputScoreBtn.style.display = 'none';
+      generateKnockoutBtn.style.display = 'none';
+    }
+    renderPlayers();
+    renderGroups();
+    renderAdminMatches();
+    renderRecentResults();
+    renderKnockoutBracket();
+    updateDashboardStats();
+  }
+
+  document.getElementById('playerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const playerName = document.getElementById('playerName').value.trim();
+    const playerPhoto = document.getElementById('playerPhoto').value.trim() || DEFAULT_AVATAR;
+    const team1Name = document.getElementById('team1Name').value.trim();
+    const team1Logo = document.getElementById('team1Logo').value.trim() || DEFAULT_LOGO;
+    const team2Name = document.getElementById('team2Name').value.trim();
+    const team2Logo = document.getElementById('team2Logo').value.trim() || DEFAULT_LOGO;
+
+    const playerId = Date.now();
+
+    const team1 = { id: playerId + 1, name: team1Name, logo: team1Logo, ownerId: playerId, ownerName: playerName, ownerPhoto: playerPhoto, slot: 1 };
+    const team2 = { id: playerId + 2, name: team2Name, logo: team2Logo, ownerId: playerId, ownerName: playerName, ownerPhoto: playerPhoto, slot: 2 };
+
+    players.push({ id: playerId, name: playerName, photo: playerPhoto, teamIds: [team1.id, team2.id] });
+    teams.push(team1, team2);
+
+    saveToLocalStorage();
+    document.getElementById('playerForm').reset();
+    renderPlayers();
+  });
+
+  function openEditModal(playerId) {
+    const player = players.find(p => p.id === playerId);
+    if (!player) return;
+
+    const pTeams = teams.filter(t => t.ownerId === playerId);
+    const team1 = pTeams.find(t => t.slot === 1);
+    const team2 = pTeams.find(t => t.slot === 2);
+
+    document.getElementById('editPlayerId').value = player.id;
+    document.getElementById('editPlayerName').value = player.name;
+    document.getElementById('editPlayerPhoto').value = player.photo !== DEFAULT_AVATAR ? player.photo : '';
+
+    if (team1) {
+      document.getElementById('editTeam1Name').value = team1.name;
+      document.getElementById('editTeam1Logo').value = team1.logo !== DEFAULT_LOGO ? team1.logo : '';
+    }
+    if (team2) {
+      document.getElementById('editTeam2Name').value = team2.name;
+      document.getElementById('editTeam2Logo').value = team2.logo !== DEFAULT_LOGO ? team2.logo : '';
+    }
+    document.getElementById('editModal').classList.add('active');
+  }
+
+  function closeEditModal() { document.getElementById('editModal').classList.remove('active'); document.getElementById('editForm').reset(); }
+
+  document.getElementById('editForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const playerId = parseInt(document.getElementById('editPlayerId').value);
+    const newName = document.getElementById('editPlayerName').value.trim();
+    const newPhoto = document.getElementById('editPlayerPhoto').value.trim() || DEFAULT_AVATAR;
+
+    const newTeam1Name = document.getElementById('editTeam1Name').value.trim();
+    const newTeam1Logo = document.getElementById('editTeam1Logo').value.trim() || DEFAULT_LOGO;
+
+    const newTeam2Name = document.getElementById('editTeam2Name').value.trim();
+    const newTeam2Logo = document.getElementById('editTeam2Logo').value.trim() || DEFAULT_LOGO;
+
+    const player = players.find(p => p.id === playerId);
+    if (player) { player.name = newName; player.photo = newPhoto; }
+
+    const pTeams = teams.filter(t => t.ownerId === playerId);
+    const team1 = pTeams.find(t => t.slot === 1);
+    const team2 = pTeams.find(t => t.slot === 2);
+
+    if (team1) { team1.name = newTeam1Name; team1.logo = newTeam1Logo; team1.ownerName = newName; team1.ownerPhoto = newPhoto; }
+    if (team2) { team2.name = newTeam2Name; team2.logo = newTeam2Logo; team2.ownerName = newName; team2.ownerPhoto = newPhoto; }
+
+    saveToLocalStorage();
+    closeEditModal();
+    renderPlayers();
+    renderGroups();
+    renderAdminMatches();
+    renderRecentResults();
+    renderKnockoutBracket();
+  });
+
+  function renderPlayers() {
+    const container = document.getElementById('playersDisplay');
+    container.innerHTML = players.map(p => {
+      const pTeams = teams.filter(t => t.ownerId === p.id);
+      const team1 = pTeams.find(t => t.slot === 1) || { name: '-', logo: DEFAULT_LOGO };
+      const team2 = pTeams.find(t => t.slot === 2) || { name: '-', logo: DEFAULT_LOGO };
+
+      return `
+        <div class="player-card">
+          <div class="player-info">
+            <img class="player-avatar" src="${p.photo}" onerror="this.src='${DEFAULT_AVATAR}'">
+            <div><strong>${p.name}</strong></div>
+          </div>
+          <div class="player-teams">
+            <div class="team-item"><img src="${team1.logo}" onerror="this.src='${DEFAULT_LOGO}'"><span>${team1.name}</span></div>
+            <div class="team-item"><img src="${team2.logo}" onerror="this.src='${DEFAULT_LOGO}'"><span>${team2.name}</span></div>
+          </div>
+          ${isAdmin ? `<button class="btn-sm btn-warning" onclick="openEditModal(${p.id})">Edit Data</button>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function generateTwoGroupsRandom() {
+    if (players.length < 2) {
+      alert('Minimal harus ada 2 Manajer (4 Tim) untuk membuat 2 Grup!');
+      return;
+    }
+
+    const groupATeams = [];
+    const groupBTeams = [];
+
+    players.forEach(p => {
+      const pTeams = teams.filter(t => t.ownerId === p.id);
+      if (pTeams.length === 2) {
+        if (Math.random() < 0.5) {
+          groupATeams.push(pTeams[0]); groupBTeams.push(pTeams[1]);
+        } else {
+          groupATeams.push(pTeams[1]); groupBTeams.push(pTeams[0]);
+        }
+      }
+    });
+
+    const shuffleArray = (arr) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    };
+
+    shuffleArray(groupATeams);
+    shuffleArray(groupBTeams);
+
+    function createTwoLegMatches(groupTeams) {
+      const matches = [];
+      let matchId = 1;
+
+      for (let i = 0; i < groupTeams.length; i++) {
+        for (let j = i + 1; j < groupTeams.length; j++) {
+          matches.push({ id: matchId++, leg: 1, homeId: groupTeams[i].id, awayId: groupTeams[j].id, homeScore: null, awayScore: null, isCompleted: false });
+        }
+      }
+      for (let i = 0; i < groupTeams.length; i++) {
+        for (let j = i + 1; j < groupTeams.length; j++) {
+          matches.push({ id: matchId++, leg: 2, homeId: groupTeams[j].id, awayId: groupTeams[i].id, homeScore: null, awayScore: null, isCompleted: false });
+        }
+      }
+      return matches;
+    }
+
+    groups = [
+      { id: 1, name: 'Grup A', teamIds: groupATeams.map(t => t.id), matches: createTwoLegMatches(groupATeams) },
+      { id: 2, name: 'Grup B', teamIds: groupBTeams.map(t => t.id), matches: createTwoLegMatches(groupBTeams) }
+    ];
+
+    knockoutMatches = [];
+    saveToLocalStorage();
+    renderGroups();
+    renderAdminMatches();
+    renderRecentResults();
+    renderKnockoutBracket();
+  }
+
+  // GENERATE BRAKET KNOCKOUT (SEMIFINAL & FINAL)
+  function generateKnockoutStage() {
+    if (groups.length < 2) {
+      alert("Buat Fase Grup terlebih dahulu!");
+      return;
+    }
+
+    const groupAStandings = calculateStandings(groups[0]);
+    const groupBStandings = calculateStandings(groups[1]);
+
+    if (groupAStandings.length < 2 || groupBStandings.length < 2) {
+      alert("Setiap grup minimal harus memiliki 2 tim!");
+      return;
+    }
+
+    const groupA1 = groupAStandings[0];
+    const groupA2 = groupAStandings[1];
+    const groupB1 = groupBStandings[0];
+    const groupB2 = groupBStandings[1];
+
+    knockoutMatches = [
+      // Semifinal 1 (2 Leg): A1 vs B2
+      { id: 'SF1-L1', stage: 'Semifinal 1', leg: 1, homeId: groupB2.id, awayId: groupA1.id, homeScore: null, awayScore: null, isCompleted: false },
+      { id: 'SF1-L2', stage: 'Semifinal 1', leg: 2, homeId: groupA1.id, awayId: groupB2.id, homeScore: null, awayScore: null, isCompleted: false },
+
+      // Semifinal 2 (2 Leg): B1 vs A2
+      { id: 'SF2-L1', stage: 'Semifinal 2', leg: 1, homeId: groupA2.id, awayId: groupB1.id, homeScore: null, awayScore: null, isCompleted: false },
+      { id: 'SF2-L2', stage: 'Semifinal 2', leg: 2, homeId: groupB1.id, awayId: groupA2.id, homeScore: null, awayScore: null, isCompleted: false }
+    ];
+
+    saveToLocalStorage();
+    renderKnockoutBracket();
+    renderAdminMatches();
+    switchMainTab('knockout');
+  }
+
+  function saveMatchScore(groupId, matchId) {
+    const homeVal = document.getElementById(`home-score-${groupId}-${matchId}`).value.trim();
+    const awayVal = document.getElementById(`away-score-${groupId}-${matchId}`).value.trim();
+
+    if (homeVal === '' || awayVal === '') {
+      alert('Masukkan skor kedua tim!');
+      return;
+    }
+
+    if (groupId === 'knockout') {
+      const match = knockoutMatches.find(m => m.id === matchId);
+      match.homeScore = parseInt(homeVal);
+      match.awayScore = parseInt(awayVal);
+      match.isCompleted = true;
+      checkKnockoutAdvancement();
+    } else {
+      const group = groups.find(g => g.id === groupId);
+      const match = group.matches.find(m => m.id === matchId);
+      match.homeScore = parseInt(homeVal);
+      match.awayScore = parseInt(awayVal);
+      match.isCompleted = true;
+    }
+
+    saveToLocalStorage();
+    renderGroups();
+    renderAdminMatches();
+    renderRecentResults();
+    renderKnockoutBracket();
+  }
+
+  function editMatchScore(groupId, matchId) {
+    if (groupId === 'knockout') {
+      const match = knockoutMatches.find(m => m.id === matchId);
+      match.isCompleted = false;
+    } else {
+      const group = groups.find(g => g.id === groupId);
+      const match = group.matches.find(m => m.id === matchId);
+      match.isCompleted = false;
+    }
+
+    saveToLocalStorage();
+    renderGroups();
+    renderAdminMatches();
+    renderRecentResults();
+    renderKnockoutBracket();
+  }
+
+  // HITUNG SKOR AGREGAT & PENENTUAN TIM LOLOS
+  function calculateAggregate(pairMatch1, pairMatch2) {
+    if (!pairMatch1 || !pairMatch2 || !pairMatch1.isCompleted || !pairMatch2.isCompleted) {
+      return { completed: false, team1Score: 0, team2Score: 0, winnerId: null };
+    }
+
+    // team1 = Home di Leg 1, Away di Leg 2
+    // team2 = Away di Leg 1, Home di Leg 2
+    const team1Id = pairMatch1.homeId;
+    const team2Id = pairMatch1.awayId;
+
+    const team1Goals = pairMatch1.homeScore + pairMatch2.awayScore;
+    const team2Goals = pairMatch1.awayScore + pairMatch2.homeScore;
+
+    let winnerId = null;
+    if (team1Goals > team2Goals) winnerId = team1Id;
+    else if (team2Goals > team1Goals) winnerId = team2Goals;
+
+    return { completed: true, team1Id, team2Id, team1Goals, team2Goals, winnerId };
+  }
+
+  function checkKnockoutAdvancement() {
+    const sf1_l1 = knockoutMatches.find(m => m.id === 'SF1-L1');
+    const sf1_l2 = knockoutMatches.find(m => m.id === 'SF1-L2');
+    const sf2_l1 = knockoutMatches.find(m => m.id === 'SF2-L1');
+    const sf2_l2 = knockoutMatches.find(m => m.id === 'SF2-L2');
+
+    const sf1Result = calculateAggregate(sf1_l1, sf1_l2);
+    const sf2Result = calculateAggregate(sf2_l1, sf2_l2);
+
+    if (sf1Result.completed && sf2Result.completed) {
+      const winnerSF1 = sf1Result.winnerId || sf1Result.team1Id;
+      const loserSF1 = sf1Result.winnerId === sf1Result.team1Id ? sf1Result.team2Id : sf1Result.team1Id;
+
+      const winnerSF2 = sf2Result.winnerId || sf2Result.team1Id;
+      const loserSF2 = sf2Result.winnerId === sf2Result.team1Id ? sf2Result.team2Id : sf2Result.team1Id;
+
+      // Cek apakah Final sudah pernah dibuat
+      let finalL1 = knockoutMatches.find(m => m.id === 'FINAL-L1');
+      if (!finalL1) {
+        knockoutMatches.push(
+          // Final (2 Leg)
+          { id: 'FINAL-L1', stage: 'Final 🏆', leg: 1, homeId: winnerSF1, awayId: winnerSF2, homeScore: null, awayScore: null, isCompleted: false },
+          { id: 'FINAL-L2', stage: 'Final 🏆', leg: 2, homeId: winnerSF2, awayId: winnerSF1, homeScore: null, awayScore: null, isCompleted: false },
+          
+          // Juara 3 (2 Leg)
+          { id: 'JUARA3-L1', stage: 'Perebutan Juara 3 🥉', leg: 1, homeId: loserSF1, awayId: loserSF2, homeScore: null, awayScore: null, isCompleted: false },
+          { id: 'JUARA3-L2', stage: 'Perebutan Juara 3 🥉', leg: 2, homeId: loserSF2, awayId: loserSF1, homeScore: null, awayScore: null, isCompleted: false }
+        );
+      }
+    }
+  }
+
+  function resetAllData() {
+    if (confirm("Reset seluruh data manajer, grup, dan pertandingan?")) {
+      players = [];
+      teams = [];
+      groups = [];
+      knockoutMatches = [];
+      localStorage.removeItem('league_app_data');
+      renderPlayers();
+      renderGroups();
+      renderAdminMatches();
+      renderRecentResults();
+      renderKnockoutBracket();
+      updateDashboardStats();
+    }
+  }
+
+  function calculateStandings(group) {
+    const standings = {};
+
+    group.teamIds.forEach(id => {
+      const team = teams.find(t => t.id === id);
+      if (team) {
+        standings[id] = { ...team, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 };
+      }
+    });
+
+    group.matches.forEach(m => {
+      if (m.isCompleted && m.homeScore !== null && m.awayScore !== null) {
+        const home = standings[m.homeId];
+        const away = standings[m.awayId];
+
+        if (home && away) {
+          home.played++; away.played++;
+          home.gf += m.homeScore; home.ga += m.awayScore;
+          away.gf += m.awayScore; away.ga += m.homeScore;
+
+          if (m.homeScore > m.awayScore) { home.won++; home.points += POINT_SYSTEM.WIN; away.lost++; away.points += POINT_SYSTEM.LOSS; }
+          else if (m.homeScore < m.awayScore) { away.won++; away.points += POINT_SYSTEM.WIN; home.lost++; home.points += POINT_SYSTEM.LOSS; }
+          else { home.drawn++; home.points += POINT_SYSTEM.DRAW; away.drawn++; away.points += POINT_SYSTEM.DRAW; }
+
+          home.gd = home.gf - home.ga;
+          away.gd = away.gf - away.ga;
+        }
+      }
+    });
+
+    return Object.values(standings).sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      if (b.gd !== a.gd) return b.gd - a.gd;
+      return b.gf - a.gf;
+    });
+  }
+
+  function renderRecentResults() {
+    const container = document.getElementById('recentResultsContainer');
+    const finishedMatches = [];
+
+    groups.forEach(g => {
+      g.matches.forEach(m => {
+        if (m.isCompleted) finishedMatches.push({ ...m, groupName: g.name });
+      });
+    });
+
+    knockoutMatches.forEach(m => {
+      if (m.isCompleted) finishedMatches.push({ ...m, groupName: m.stage });
+    });
+
+    const filtered = finishedMatches.filter(m => {
+      const home = teams.find(t => t.id === m.homeId);
+      const away = teams.find(t => t.id === m.awayId);
+      if (!searchQuery) return true;
+      return home?.name.toLowerCase().includes(searchQuery) ||
+             home?.ownerName.toLowerCase().includes(searchQuery) ||
+             away?.name.toLowerCase().includes(searchQuery) ||
+             away?.ownerName.toLowerCase().includes(searchQuery);
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<p style="grid-column: 1/-1; font-size: 13px; color: var(--text-muted);">${searchQuery ? 'Tidak ada hasil cocok.' : 'Belum ada pertandingan selesai.'}</p>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(m => {
+      const home = teams.find(t => t.id === m.homeId);
+      const away = teams.find(t => t.id === m.awayId);
+
+      return `
+        <div class="match-card" style="margin-bottom: 0;">
+          <div class="match-header">
+            <span>${m.groupName} - Leg ${m.leg}</span>
+            <span class="badge-status done">Selesai</span>
+          </div>
+          <div class="match-body">
+            <div class="match-team home">
+              <div><div><strong>${home.name}</strong></div><div class="owner-info"><img class="owner-avatar" src="${home.ownerPhoto || DEFAULT_AVATAR}" onerror="this.src='${DEFAULT_AVATAR}'"><span>${home.ownerName}</span></div></div>
+              <img class="team-logo" src="${home.logo}" onerror="this.src='${DEFAULT_LOGO}'">
+            </div>
+            <div class="match-score-display">${m.homeScore} - ${m.awayScore}</div>
+            <div class="match-team away">
+              <img class="team-logo" src="${away.logo}" onerror="this.src='${DEFAULT_LOGO}'">
+              <div><div><strong>${away.name}</strong></div><div class="owner-info"><img class="owner-avatar" src="${away.ownerPhoto || DEFAULT_AVATAR}" onerror="this.src='${DEFAULT_AVATAR}'"><span>${away.ownerName}</span></div></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // RENDER BRAKET BABAK GUGUR (KNOCKOUT)
+  function renderKnockoutBracket() {
+    const container = document.getElementById('knockoutBracketContainer');
+    if (knockoutMatches.length === 0) {
+      container.innerHTML = `
+        <div class="card" style="grid-column: 1/-1; text-align: center; padding: 40px;">
+          <p style="color: var(--text-muted);">Babak Gugur belum dibentuk. Selesaikan fase grup dan klik tombol "Generate Knockout Stage" pada mode admin.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const stages = ['Semifinal 1', 'Semifinal 2', 'Final 🏆', 'Perebutan Juara 3 🥉'];
+    
+    container.innerHTML = stages.map(stg => {
+      const matches = knockoutMatches.filter(m => m.stage === stg);
+      if (matches.length === 0) return '';
+
+      const leg1 = matches.find(m => m.leg === 1);
+      const leg2 = matches.find(m => m.leg === 2);
+
+      const agg = calculateAggregate(leg1, leg2);
+      const homeTeam = teams.find(t => t.id === leg1.homeId);
+      const awayTeam = teams.find(t => t.id === leg1.awayId);
+
+      return `
+        <div class="card">
+          <h2>${stg}</h2>
+          
+          <div style="margin-top: 15px;">
+            ${matches.map(m => {
+              const h = teams.find(t => t.id === m.homeId);
+              const a = teams.find(t => t.id === m.awayId);
+              const hScore = m.homeScore !== null ? m.homeScore : '';
+              const aScore = m.awayScore !== null ? m.awayScore : '';
+
+              return `
+                <div class="match-card">
+                  <div class="match-header">
+                    <span>Leg ${m.leg} (${m.leg === 1 ? 'Kandang ' + h.name : 'Kandang ' + h.name})</span>
+                    <span class="badge-status ${m.isCompleted ? 'done' : 'pending'}">${m.isCompleted ? 'Selesai' : 'Belum Main'}</span>
+                  </div>
+                  <div class="match-body">
+                    <div class="match-team home">
+                      <div><div><strong>${h.name}</strong></div><div class="owner-info"><span>${h.ownerName}</span></div></div>
+                      <img class="team-logo" src="${h.logo}" onerror="this.src='${DEFAULT_LOGO}'">
+                    </div>
+
+                    ${isAdmin ? `
+                      <div class="match-score-inputs">
+                        <input type="number" id="home-score-knockout-${m.id}" min="0" value="${hScore}" ${m.isCompleted ? 'disabled' : ''}>
+                        <span>-</span>
+                        <input type="number" id="away-score-knockout-${m.id}" min="0" value="${aScore}" ${m.isCompleted ? 'disabled' : ''}>
+                      </div>
+                    ` : `
+                      <div class="match-score-display">${m.isCompleted ? `${hScore} - ${aScore}` : 'VS'}</div>
+                    `}
+
+                    <div class="match-team away">
+                      <img class="team-logo" src="${a.logo}" onerror="this.src='${DEFAULT_LOGO}'">
+                      <div><div><strong>${a.name}</strong></div><div class="owner-info"><span>${a.ownerName}</span></div></div>
+                    </div>
+
+                    ${isAdmin ? `
+                      <div>
+                        ${m.isCompleted ? `
+                          <button class="btn-sm btn-warning" onclick="editMatchScore('knockout', '${m.id}')">Edit</button>
+                        ` : `
+                          <button class="btn-sm btn-success" onclick="saveMatchScore('knockout', '${m.id}')">Simpan</button>
+                        `}
+                      </div>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+
+            ${agg.completed ? `
+              <div class="aggregate-box">
+                📌 SKOR AGREGAT: ${homeTeam.name} ${agg.team1Goals} - ${agg.team2Goals} ${awayTeam.name} 
+                <br>
+                ${agg.winnerId ? `🏆 Tim Lolos / Pemenang: <strong>${teams.find(t => t.id === agg.winnerId).name}</strong>` : '⚠️ Agregat Seri! Ditentukan via Adu Penalti'}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderGroups() {
+    const container = document.getElementById('groupsContainer');
+    if (groups.length === 0) {
+      container.innerHTML = `<div class="card" style="grid-column: 1/-1; text-align: center; padding: 40px;"><p style="color: var(--text-muted);">Belum ada grup atau pertandingan yang dibuat.</p></div>`;
+      return;
+    }
+
+    container.innerHTML = groups.map(group => {
+      let standings = calculateStandings(group);
+      const activeLeg = activeLegTabs[group.id] || 1;
+
+      const filteredMatches = group.matches.filter(m => {
+        if (m.leg !== activeLeg) return false;
+        const home = teams.find(t => t.id === m.homeId);
+        const away = teams.find(t => t.id === m.awayId);
+        if (!searchQuery) return true;
+        return home.name.toLowerCase().includes(searchQuery) || home.ownerName.toLowerCase().includes(searchQuery) || away.name.toLowerCase().includes(searchQuery) || away.ownerName.toLowerCase().includes(searchQuery);
+      });
+
+      return `
+        <div class="card">
+          <h2>${group.name}</h2>
+          
+          <h3 style="margin-top: 15px; font-size: 16px;">📊 Klasemen ${group.name}</h3>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align:left">Tim</th>
+                  <th>Main</th><th>M</th><th>S</th><th>K</th><th>GM</th><th>GK</th><th>SG</th><th>Poin</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${standings.map((t, idx) => {
+                  const isHighlighted = searchQuery && (t.name.toLowerCase().includes(searchQuery) || t.ownerName.toLowerCase().includes(searchQuery));
+                  const isQualifying = idx < 2; // Peringkat 1 & 2 Lolos Ke Babak Gugur
+                  return `
+                    <tr style="${isHighlighted ? 'background-color: rgba(56, 189, 248, 0.15);' : ''}">
+                      <td class="team-cell">
+                        <img class="team-logo" src="${t.logo}" onerror="this.src='${DEFAULT_LOGO}'">
+                        <div>
+                          <div>
+                            <strong>${t.name}</strong> 
+                            ${isQualifying ? '<span style="color:var(--success); font-size:10px; font-weight:bold;">[Lolos]</span>' : ''}
+                          </div>
+                          <div class="owner-info"><img class="owner-avatar" src="${t.ownerPhoto || DEFAULT_AVATAR}" onerror="this.src='${DEFAULT_AVATAR}'"><span>Manajer: ${t.ownerName}</span></div>
+                        </div>
+                      </td>
+                      <td>${t.played}</td><td>${t.won}</td><td>${t.drawn}</td><td>${t.lost}</td>
+                      <td>${t.gf}</td><td>${t.ga}</td><td>${t.gd > 0 ? '+' + t.gd : t.gd}</td>
+                      <td><strong style="color:var(--accent);">${t.points}</strong></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+            <h3 style="font-size: 16px;">⚽ Pertandingan ${group.name}</h3>
+            <div class="sub-tabs" style="margin:0;">
+              <button class="sub-tab-btn ${activeLeg === 1 ? 'active' : ''}" onclick="switchLegTab(${group.id}, 1)">HOME (Leg 1)</button>
+              <button class="sub-tab-btn ${activeLeg === 2 ? 'active' : ''}" onclick="switchLegTab(${group.id}, 2)">AWAY (Leg 2)</button>
+            </div>
+          </div>
+
+          <div style="margin-top: 10px;">
+            ${filteredMatches.length === 0 ? `<p style="font-size: 13px; color: var(--text-muted); padding: 10px 0;">Tidak ada pertandingan di kategori ini.</p>` : ''}
+            ${filteredMatches.map(m => {
+              const home = teams.find(t => t.id === m.homeId);
+              const away = teams.find(t => t.id === m.awayId);
+              const hScore = m.homeScore !== null ? m.homeScore : '';
+              const aScore = m.awayScore !== null ? m.awayScore : '';
+
+              return `
+                <div class="match-card">
+                  <div class="match-header">
+                    <div><span>Match #${m.id}</span> <span class="leg-badge">${m.leg === 1 ? 'HOME' : 'AWAY'}</span></div>
+                    <span class="badge-status ${m.isCompleted ? 'done' : 'pending'}">${m.isCompleted ? 'Selesai' : 'Belum Main'}</span>
+                  </div>
+                  <div class="match-body">
+                    <div class="match-team home">
+                      <div><div><strong>${home.name}</strong></div><div class="owner-info"><img class="owner-avatar" src="${home.ownerPhoto || DEFAULT_AVATAR}" onerror="this.src='${DEFAULT_AVATAR}'"><span>${home.ownerName}</span></div></div>
+                      <img class="team-logo" src="${home.logo}" onerror="this.src='${DEFAULT_LOGO}'">
+                    </div>
+                    <div class="match-score-display">${m.isCompleted ? `${hScore} - ${aScore}` : 'VS'}</div>
+                    <div class="match-team away">
+                      <img class="team-logo" src="${away.logo}" onerror="this.src='${DEFAULT_LOGO}'">
+                      <div><div><strong>${away.name}</strong></div><div class="owner-info"><img class="owner-avatar" src="${away.ownerPhoto || DEFAULT_AVATAR}" onerror="this.src='${DEFAULT_AVATAR}'"><span>${away.ownerName}</span></div></div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderAdminMatches() {
+    const container = document.getElementById('adminMatchesContainer');
+    if (!isAdmin || groups.length === 0) {
+      container.innerHTML = '';
+      return;
+    }
+
+    container.innerHTML = groups.map(group => {
+      const activeLeg = activeLegTabs[group.id] || 1;
+
+      const filteredMatches = group.matches.filter(m => {
+        if (m.leg !== activeLeg) return false;
+        const home = teams.find(t => t.id === m.homeId);
+        const away = teams.find(t => t.id === m.awayId);
+        if (!searchQuery) return true;
+        return home.name.toLowerCase().includes(searchQuery) || home.ownerName.toLowerCase().includes(searchQuery) || away.name.toLowerCase().includes(searchQuery) || away.ownerName.toLowerCase().includes(searchQuery);
+      });
+
+      return `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2>Kelola Skor - ${group.name}</h2>
+            <div class="sub-tabs" style="margin:0;">
+              <button class="sub-tab-btn ${activeLeg === 1 ? 'active' : ''}" onclick="switchLegTab(${group.id}, 1)">HOME (Leg 1)</button>
+              <button class="sub-tab-btn ${activeLeg === 2 ? 'active' : ''}" onclick="switchLegTab(${group.id}, 2)">AWAY (Leg 2)</button>
+            </div>
+          </div>
+
+          <div style="margin-top: 15px;">
+            ${filteredMatches.map(m => {
+              const home = teams.find(t => t.id === m.homeId);
+              const away = teams.find(t => t.id === m.awayId);
+              const hScore = m.homeScore !== null ? m.homeScore : '';
+              const aScore = m.awayScore !== null ? m.awayScore : '';
+
+              return `
+                <div class="match-card">
+                  <div class="match-header">
+                    <span>Match #${m.id} (${m.leg === 1 ? 'HOME' : 'AWAY'})</span>
+                    <span class="badge-status ${m.isCompleted ? 'done' : 'pending'}">${m.isCompleted ? 'Selesai' : 'Belum Main'}</span>
+                  </div>
+                  <div class="match-body">
+                    <div class="match-team home">
+                      <div><div><strong>${home.name}</strong></div><div class="owner-info"><img class="owner-avatar" src="${home.ownerPhoto || DEFAULT_AVATAR}" onerror="this.src='${DEFAULT_AVATAR}'"><span>${home.ownerName}</span></div></div>
+                      <img class="team-logo" src="${home.logo}" onerror="this.src='${DEFAULT_LOGO}'">
+                    </div>
+                    <div class="match-score-inputs">
+                      <input type="number" id="home-score-${group.id}-${m.id}" min="0" value="${hScore}" ${m.isCompleted ? 'disabled' : ''}>
+                      <span>-</span>
+                      <input type="number" id="away-score-${group.id}-${m.id}" min="0" value="${aScore}" ${m.isCompleted ? 'disabled' : ''}>
+                    </div>
+                    <div class="match-team away">
+                      <img class="team-logo" src="${away.logo}" onerror="this.src='${DEFAULT_LOGO}'">
+                      <div><div><strong>${away.name}</strong></div><div class="owner-info"><img class="owner-avatar" src="${away.ownerPhoto || DEFAULT_AVATAR}" onerror="this.src='${DEFAULT_AVATAR}'"><span>${away.ownerName}</span></div></div>
+                    </div>
+                    <div>
+                      ${m.isCompleted ? `<button class="btn-sm btn-warning" onclick="editMatchScore(${group.id}, ${m.id})">Edit</button>` : `<button class="btn-sm btn-success" onclick="saveMatchScore(${group.id}, ${m.id})">Simpan</button>`}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  loadFromLocalStorage();
+  updateAdminUI();
+</script>
+
+</body>
+</html>
